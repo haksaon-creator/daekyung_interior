@@ -631,33 +631,31 @@ export default function App() {
   };
 
   // Submit Consultation Form
-  const handleFormSubmit = (e: FormEvent) => {
+  const handleFormSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
 
     setIsSubmitting(true);
 
-    // Simulate luxury API response time
-    setTimeout(() => {
-      const budgetText = message.includes('예상 견적 범위:')
-        ? message.split('예상 견적 범위:')[1].split('\n')[0].trim()
-        : '상담 후 정밀 조율';
+    const budgetText = message.includes('예상 견적 범위:')
+      ? message.split('예상 견적 범위:')[1].split('\n')[0].trim()
+      : '상담 후 정밀 조율';
 
-      const newRequest: ConsultationRequest = {
-        id: `request-${Date.now()}`,
-        clientName: clientName.trim(),
-        contact: contact.trim(),
-        spaceType,
-        areaSize: Number(areaSize),
-        budgetRange: budgetText,
-        message: message.trim() || '세부 요건 유선 문의 요청',
-        createdAt: new Date().toLocaleDateString('ko-KR'),
-        status: 'unconfirmed'
-      };
+    const newRequest: ConsultationRequest = {
+      id: `request-${Date.now()}`,
+      clientName: clientName.trim(),
+      contact: contact.trim(),
+      spaceType,
+      areaSize: Number(areaSize),
+      budgetRange: budgetText,
+      message: message.trim() || '세부 요건 유선 문의 요청',
+      createdAt: new Date().toLocaleDateString('ko-KR'),
+      status: 'unconfirmed'
+    };
 
-      // Construct mailto URL
-      const mailtoSubject = `[대경인테리어] 신규 프리미엄 상담 신청 - ${newRequest.clientName}님`;
-      const mailtoBody = `안녕하세요, 대경인테리어 프리미엄 상담 신청서가 아래와 같이 접수되었습니다.
+    // Construct mailto URL
+    const mailtoSubject = `[대경인테리어] 신규 프리미엄 상담 신청 - ${newRequest.clientName}님`;
+    const mailtoBody = `안녕하세요, 대경인테리어 프리미엄 상담 신청서가 아래와 같이 접수되었습니다.
 
 [접수 정보]
 - 성함/기업명: ${newRequest.clientName}
@@ -672,29 +670,54 @@ ${newRequest.message}
 ---
 본 메일은 대경인테리어 프리미엄 예약 인트라넷 시스템을 통해 안전하게 암호화 작성 및 자동 발송 조율되었습니다.`;
 
-      const mailtoUrlString = `mailto:haksaon@nate.com?subject=${encodeURIComponent(mailtoSubject)}&body=${encodeURIComponent(mailtoBody)}`;
-      setLastMailtoUrl(mailtoUrlString);
+    const mailtoUrlString = `mailto:haksaon@nate.com?subject=${encodeURIComponent(mailtoSubject)}&body=${encodeURIComponent(mailtoBody)}`;
+    setLastMailtoUrl(mailtoUrlString);
 
-      const updated = [newRequest, ...consultations];
-      saveConsultations(updated);
-      setIsSubmitting(false);
-      setShowSuccessModal(true);
+    // Post to Formspree endpoint for real email delivery & data collection
+    try {
+      const response = await fetch('https://formspree.io/f/xykrjwjo', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          clientName: newRequest.clientName,
+          contact: newRequest.contact,
+          spaceType: newRequest.spaceType === 'residential' ? '주거 공간 (Residential)' : '상업 공간 (Commercial)',
+          areaSize: `${newRequest.areaSize}평`,
+          budgetRange: newRequest.budgetRange,
+          message: newRequest.message,
+          recipient: 'haksaon@nate.com',
+          system: '대경인테리어 프리미엄 인트라넷'
+        })
+      });
 
-      // Automatically attempt to trigger mailto client-side
+      if (!response.ok) {
+        throw new Error('Formspree response not ok');
+      }
+    } catch (err) {
+      console.error('Formspree submission failed, falling back to mailto', err);
+      // Fallback: If Formspree fails, try opening the mailto automatically
       try {
         window.location.href = mailtoUrlString;
-      } catch (err) {
-        console.error('Mailto failed', err);
+      } catch (e2) {
+        console.error('Mailto failed', e2);
       }
+    }
 
-      // Reset Form fields
-      setClientName('');
-      setContact('');
-      setAreaSize('');
-      setMessage('');
-      setAgreeTerms(false);
-      setFormErrors({});
-    }, 1200);
+    const updated = [newRequest, ...consultations];
+    saveConsultations(updated);
+    setIsSubmitting(false);
+    setShowSuccessModal(true);
+
+    // Reset Form fields
+    setClientName('');
+    setContact('');
+    setAreaSize('');
+    setMessage('');
+    setAgreeTerms(false);
+    setFormErrors({});
   };
 
   // Delete/Cancel request local helper
