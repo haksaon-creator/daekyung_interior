@@ -722,6 +722,7 @@ ${newRequest.message}
 
   // Delete/Cancel request local helper
   const handleCancelRequest = (id: string) => {
+    if (!isAdmin) return;
     if (confirm('신청하신 공간 컨설팅 예약을 철회하시겠습니까?')) {
       const updated = consultations.filter(item => item.id !== id);
       saveConsultations(updated);
@@ -1889,13 +1890,15 @@ ${newRequest.message}
                                 </span>
                               </div>
 
-                              <button
-                                onClick={() => handleCancelRequest(item.id)}
-                                className="text-red-400 hover:text-red-300 p-2 text-xs font-semibold flex items-center gap-1 opacity-60 hover:opacity-100 transition-opacity cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                                철회하기
-                              </button>
+                              {isAdmin && (
+                                <button
+                                  onClick={() => handleCancelRequest(item.id)}
+                                  className="text-red-400 hover:text-red-300 p-2 text-xs font-semibold flex items-center gap-1 opacity-60 hover:opacity-100 transition-opacity cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  철회하기
+                                </button>
+                              )}
                             </div>
                           </div>
                         ))}
