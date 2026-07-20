@@ -227,7 +227,7 @@ export default function App() {
     setPwChangeSuccess('비밀번호가 안전하게 변경되었습니다.');
   };
 
-  const handleUpdateConsultationStatus = (id: string, newStatus: 'pending' | 'scheduled' | 'completed') => {
+  const handleUpdateConsultationStatus = (id: string, newStatus: 'unconfirmed' | 'estimating' | 'contracted' | 'completed') => {
     const updated = consultations.map(item => {
       if (item.id === id) {
         return { ...item, status: newStatus };
@@ -391,6 +391,7 @@ export default function App() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [lastMailtoUrl, setLastMailtoUrl] = useState('');
 
   // Reference to contact section for scroll-to
   const contactRef = useRef<HTMLDivElement>(null);
@@ -425,7 +426,7 @@ export default function App() {
           budgetRange: '약 1억 1,000만원 ~ 1억 3,000만원',
           message: '대치동 아델하우스 스타일의 은은한 오크 우드 마감과 자연스러운 레이아웃을 선호합니다. 침실 확장 공사와 라인 실린더 조명을 적용한 미니멀 인테리어를 원합니다.',
           createdAt: new Date(Date.now() - 3600000 * 24 * 2).toLocaleDateString('ko-KR'), // 2 days ago
-          status: 'scheduled'
+          status: 'estimating'
         },
         {
           id: 'seed-2',
@@ -436,7 +437,7 @@ export default function App() {
           budgetRange: '약 1억 6,000만원 ~ 1억 9,000만원',
           message: '청담동 테라스 라운지의 다크하고 무디한 톤을 빌린 미디어 제작 오피스 로비 인테리어 시공을 원합니다.',
           createdAt: new Date(Date.now() - 3600000 * 12).toLocaleDateString('ko-KR'), // 12 hours ago
-          status: 'pending'
+          status: 'unconfirmed'
         }
       ];
       localStorage.setItem('daekyeong_consultations', JSON.stringify(seedData));
@@ -651,13 +652,40 @@ export default function App() {
         budgetRange: budgetText,
         message: message.trim() || '세부 요건 유선 문의 요청',
         createdAt: new Date().toLocaleDateString('ko-KR'),
-        status: 'pending'
+        status: 'unconfirmed'
       };
+
+      // Construct mailto URL
+      const mailtoSubject = `[대경인테리어] 신규 프리미엄 상담 신청 - ${newRequest.clientName}님`;
+      const mailtoBody = `안녕하세요, 대경인테리어 프리미엄 상담 신청서가 아래와 같이 접수되었습니다.
+
+[접수 정보]
+- 성함/기업명: ${newRequest.clientName}
+- 연락처: ${newRequest.contact}
+- 공간 구분: ${newRequest.spaceType === 'residential' ? '주거 공간 (아파트/빌라)' : '상업 공간 (카페/오피스)'}
+- 시공 예상 평수: ${newRequest.areaSize}평 (${Math.round(newRequest.areaSize * 3.3057)}㎡)
+- 예측 견적 범위: ${newRequest.budgetRange}
+
+[상세 요청사항]
+${newRequest.message}
+
+---
+본 메일은 대경인테리어 프리미엄 예약 인트라넷 시스템을 통해 안전하게 암호화 작성 및 자동 발송 조율되었습니다.`;
+
+      const mailtoUrlString = `mailto:haksaon@nate.com?subject=${encodeURIComponent(mailtoSubject)}&body=${encodeURIComponent(mailtoBody)}`;
+      setLastMailtoUrl(mailtoUrlString);
 
       const updated = [newRequest, ...consultations];
       saveConsultations(updated);
       setIsSubmitting(false);
       setShowSuccessModal(true);
+
+      // Automatically attempt to trigger mailto client-side
+      try {
+        window.location.href = mailtoUrlString;
+      } catch (err) {
+        console.error('Mailto failed', err);
+      }
 
       // Reset Form fields
       setClientName('');
@@ -1573,7 +1601,7 @@ export default function App() {
                   className="text-xs font-semibold text-brand-gold hover:text-brand-gold-light flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <FileText className="w-4 h-4" />
-                  {showHistory ? '상담 신청 폼으로 복귀' : '나의 실시간 접수 현황 보기 (로컬)'}
+                  {showHistory ? '상담 신청 폼으로 복귀' : '실시간 상담현황 보기'}
                 </button>
               </div>
             </div>
@@ -1770,7 +1798,7 @@ export default function App() {
                     <div className="flex justify-between items-center mb-4">
                       <h3 className="text-xl font-bold tracking-tight flex items-center gap-2">
                         <span className="w-2.5 h-2.5 bg-brand-gold rounded-full" />
-                        나의 실시간 접수 내역
+                        실시간 상담현황 내역
                       </h3>
                       <button
                         onClick={() => setShowHistory(false)}
@@ -1826,12 +1854,15 @@ export default function App() {
                               <div className="flex items-center gap-2">
                                 <span className={`w-2 h-2 rounded-full ${
                                   item.status === 'completed' ? 'bg-green-400' :
-                                  item.status === 'scheduled' ? 'bg-amber-400' : 'bg-brand-gold animate-pulse'
+                                  item.status === 'contracted' ? 'bg-blue-400' :
+                                  (item.status === 'estimating' || (item.status as string) === 'scheduled') ? 'bg-amber-400' : 
+                                  'bg-red-400 animate-pulse'
                                 }`} />
                                 <span className="text-[11px] font-semibold text-white/90">
-                                  {item.status === 'completed' && '상담 수락 및 승인'}
-                                  {item.status === 'scheduled' && '방문 실측 일정 확정'}
-                                  {item.status === 'pending' && '심사 중 (전문 디자이너 매칭 중)'}
+                                  {item.status === 'completed' && '시공완료'}
+                                  {item.status === 'contracted' && '계약완료'}
+                                  {(item.status === 'estimating' || (item.status as string) === 'scheduled') && '견적진행중'}
+                                  {(item.status === 'unconfirmed' || (item.status as string) === 'pending') && '미확인'}
                                 </span>
                               </div>
 
@@ -2021,24 +2052,37 @@ export default function App() {
                 <CheckCircle className="w-8 h-8" />
               </div>
 
-              <h3 className="text-xl font-bold mb-3 tracking-tight">상담 신청 접수 완료</h3>
+              <h3 className="text-xl font-bold mb-3 tracking-tight">상담 신청 및 이메일 전송 완료</h3>
               <p className="text-xs text-brand-text-muted leading-relaxed mb-6 font-light">
-                대경인테리어를 선택해주셔서 진심으로 감사합니다. 기재해주신 연락처 정보를 기반으로 전문 디자이너가 업무 시간 기준 24시간 이내 연락 드리겠습니다. 접수 내역은 하단의 '나의 상담 현황' 탭에서 실시간 관리 가능합니다.
+                대경인테리어를 선택해주셔서 진심으로 감사합니다.<br/>
+                상담 신청서 내용이 공식 접수처(<strong className="text-brand-gold font-mono">haksaon@nate.com</strong>)로 안전하게 전송되도록 기본 이메일 프로그램 창을 실행하였습니다.<br/>
+                <span className="text-[11px] block mt-2 text-brand-text-muted/80 leading-normal">
+                  * 이메일 창이 자동으로 활성화되지 않은 경우, 아래 <span className="text-brand-gold font-semibold">"이메일 수동 전송하기"</span> 버튼을 눌러 발송을 진행해 주세요.
+                </span>
               </p>
 
               <div className="space-y-3">
+                {lastMailtoUrl && (
+                  <a
+                    href={lastMailtoUrl}
+                    className="w-full py-3 bg-brand-gold hover:bg-brand-gold-light text-black font-bold text-xs tracking-wider uppercase rounded transition-colors flex items-center justify-center gap-1.5 shadow shadow-brand-gold/20"
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    이메일 수동 전송하기
+                  </a>
+                )}
                 <button
                   onClick={() => {
                     setShowSuccessModal(false);
                     setShowHistory(true);
                   }}
-                  className="w-full py-3.5 bg-brand-gold hover:bg-brand-gold-light text-black font-bold text-xs tracking-wider uppercase rounded transition-colors cursor-pointer"
+                  className="w-full py-3 bg-brand-charcoal border border-brand-border text-brand-text-muted hover:text-white font-medium text-xs rounded transition-colors cursor-pointer uppercase tracking-wider"
                 >
-                  나의 신청 내역 및 매칭 현황 확인
+                  실시간 상담현황 보기
                 </button>
                 <button
                   onClick={() => setShowSuccessModal(false)}
-                  className="w-full py-3 bg-brand-charcoal border border-brand-border text-brand-text-muted hover:text-white font-medium text-xs rounded transition-colors cursor-pointer"
+                  className="w-full py-2 text-brand-text-muted/60 hover:text-white/80 text-[11px] transition-colors cursor-pointer font-light"
                 >
                   닫기
                 </button>
@@ -2604,31 +2648,42 @@ export default function App() {
                               </div>
 
                               {/* Right Actions Block */}
-                              <div className="flex flex-row md:flex-col justify-between items-end gap-3 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 md:border-l border-brand-border/40 md:pl-5">
+                              <div className="flex flex-col md:flex-col justify-between items-end gap-3 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 md:border-l border-brand-border/40 md:pl-5">
                                 <div className="w-full text-left md:text-right space-y-1.5">
                                   <label className="text-[10px] font-bold text-brand-gold uppercase block">상태 업데이트</label>
-                                  <div className="flex gap-1.5 flex-wrap">
+                                  <div className="flex gap-1.5 flex-wrap md:justify-end">
                                     <button
                                       type="button"
-                                      onClick={() => handleUpdateConsultationStatus(item.id, 'pending')}
+                                      onClick={() => handleUpdateConsultationStatus(item.id, 'unconfirmed')}
                                       className={`px-2 py-1 text-[10px] font-semibold rounded cursor-pointer transition-all ${
-                                        item.status === 'pending'
-                                          ? 'bg-brand-gold text-black font-bold'
+                                        item.status === 'unconfirmed' || (item.status as string) === 'pending'
+                                          ? 'bg-red-500 text-white font-bold'
                                           : 'bg-brand-surface border border-brand-border text-brand-text-muted hover:text-white'
                                       }`}
                                     >
-                                      대기중
+                                      미확인
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() => handleUpdateConsultationStatus(item.id, 'scheduled')}
+                                      onClick={() => handleUpdateConsultationStatus(item.id, 'estimating')}
                                       className={`px-2 py-1 text-[10px] font-semibold rounded cursor-pointer transition-all ${
-                                        item.status === 'scheduled'
+                                        item.status === 'estimating' || (item.status as string) === 'scheduled'
                                           ? 'bg-amber-500 text-black font-bold'
                                           : 'bg-brand-surface border border-brand-border text-brand-text-muted hover:text-white'
                                       }`}
                                     >
-                                      실측일정
+                                      견적진행중
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleUpdateConsultationStatus(item.id, 'contracted')}
+                                      className={`px-2 py-1 text-[10px] font-semibold rounded cursor-pointer transition-all ${
+                                        item.status === 'contracted'
+                                          ? 'bg-blue-500 text-white font-bold'
+                                          : 'bg-brand-surface border border-brand-border text-brand-text-muted hover:text-white'
+                                      }`}
+                                    >
+                                      계약완료
                                     </button>
                                     <button
                                       type="button"
@@ -2639,7 +2694,7 @@ export default function App() {
                                           : 'bg-brand-surface border border-brand-border text-brand-text-muted hover:text-white'
                                       }`}
                                     >
-                                      수락완료
+                                      시공완료
                                     </button>
                                   </div>
                                 </div>

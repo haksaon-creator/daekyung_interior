@@ -25,5 +25,5 @@ export interface ConsultationRequest {
   budgetRange: string;
   message: string;
   createdAt: string;
-  status: 'pending' | 'completed' | 'scheduled';
+  status: 'unconfirmed' | 'estimating' | 'contracted' | 'completed';
 }
