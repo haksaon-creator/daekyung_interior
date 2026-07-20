@@ -5,10 +5,14 @@
 
 import { Project } from './types';
 
-// Referencing our high-quality custom generated images via direct string paths
-export const HERO_BACKGROUND = '/src/assets/images/hero_interior_1784522533653.jpg';
-const resImg = '/src/assets/images/residential_interior_1784522546879.jpg';
-const comImg = '/src/assets/images/commercial_interior_1784522560400.jpg';
+// Referencing our high-quality custom generated images via ESModule imports so they compile and build correctly for production
+import HERO_BACKGROUND_IMG from './assets/images/hero_interior_1784522533653.jpg';
+import resImgImg from './assets/images/residential_interior_1784522546879.jpg';
+import comImgImg from './assets/images/commercial_interior_1784522560400.jpg';
+
+export const HERO_BACKGROUND = HERO_BACKGROUND_IMG;
+const resImg = resImgImg;
+const comImg = comImgImg;
 
 export const PROJECTS: Project[] = [
   {

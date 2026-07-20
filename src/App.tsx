@@ -33,7 +33,13 @@ import {
   PenTool,
   Hammer,
   Construction,
-  Sparkles
+  Sparkles,
+  Lock,
+  Unlock,
+  Settings,
+  LogOut,
+  Key,
+  ShieldAlert
 } from 'lucide-react';
 
 import { Project, ConsultationRequest } from './types';
@@ -148,6 +154,96 @@ const renderProcessIcon = (name: string) => {
 };
 
 export default function App() {
+  // Admin authentication and password state
+  const [isAdmin, setIsAdmin] = useState(() => localStorage.getItem('daekyeong_admin_logged_in') === 'true');
+  const [adminPassword, setAdminPassword] = useState(() => localStorage.getItem('daekyeong_admin_password') || '1111');
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showAdminModal, setShowAdminModal] = useState(false);
+  const [adminActiveTab, setAdminActiveTab] = useState<'password' | 'consultations' | 'portfolios'>('consultations');
+
+  // Admin login inputs
+  const [loginId, setLoginId] = useState('');
+  const [loginPw, setLoginPw] = useState('');
+  const [loginError, setLoginError] = useState('');
+
+  // Admin password change inputs
+  const [currentPw, setCurrentPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [confirmNewPw, setConfirmNewPw] = useState('');
+  const [pwChangeError, setPwChangeError] = useState('');
+  const [pwChangeSuccess, setPwChangeSuccess] = useState('');
+
+  const handleAdminLogin = (e: FormEvent) => {
+    e.preventDefault();
+    if (loginId.trim() !== 'daekyung') {
+      setLoginError('아이디가 존재하지 않거나 일치하지 않습니다.');
+      return;
+    }
+    if (loginPw !== adminPassword) {
+      setLoginError('비밀번호가 올바르지 않습니다.');
+      return;
+    }
+    
+    setIsAdmin(true);
+    localStorage.setItem('daekyeong_admin_logged_in', 'true');
+    setLoginId('');
+    setLoginPw('');
+    setLoginError('');
+    setShowLoginModal(false);
+  };
+
+  const handleAdminLogout = () => {
+    setIsAdmin(false);
+    localStorage.removeItem('daekyeong_admin_logged_in');
+  };
+
+  const handlePasswordChange = (e: FormEvent) => {
+    e.preventDefault();
+    setPwChangeError('');
+    setPwChangeSuccess('');
+
+    if (currentPw !== adminPassword) {
+      setPwChangeError('현재 비밀번호가 일치하지 않습니다.');
+      return;
+    }
+    if (!newPw.trim()) {
+      setPwChangeError('새 비밀번호를 입력해 주세요.');
+      return;
+    }
+    if (newPw.length < 4) {
+      setPwChangeError('비밀번호는 최소 4자 이상이어야 합니다.');
+      return;
+    }
+    if (newPw !== confirmNewPw) {
+      setPwChangeError('새 비밀번호와 비밀번호 확인이 일치하지 않습니다.');
+      return;
+    }
+
+    setAdminPassword(newPw);
+    localStorage.setItem('daekyeong_admin_password', newPw);
+    setCurrentPw('');
+    setNewPw('');
+    setConfirmNewPw('');
+    setPwChangeSuccess('비밀번호가 안전하게 변경되었습니다.');
+  };
+
+  const handleUpdateConsultationStatus = (id: string, newStatus: 'pending' | 'scheduled' | 'completed') => {
+    const updated = consultations.map(item => {
+      if (item.id === id) {
+        return { ...item, status: newStatus };
+      }
+      return item;
+    });
+    saveConsultations(updated);
+  };
+
+  const handleDeleteConsultation = (id: string) => {
+    if (confirm('이 상담 신청 내역을 시스템에서 영구히 삭제하시겠습니까?')) {
+      const updated = consultations.filter(item => item.id !== id);
+      saveConsultations(updated);
+    }
+  };
+
   // Navigation & Scroll states
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -643,6 +739,33 @@ export default function App() {
             >
               신뢰 지표
             </button>
+            {isAdmin ? (
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setShowAdminModal(true)}
+                  className="px-3.5 py-1.5 rounded-sm border border-brand-gold text-brand-gold hover:bg-brand-gold hover:text-black font-semibold text-xs tracking-wider uppercase transition-all duration-300 cursor-pointer flex items-center gap-1.5"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  어드민 관리
+                </button>
+                <button
+                  onClick={handleAdminLogout}
+                  className="px-3 py-1.5 rounded-sm text-red-400 hover:text-red-300 hover:bg-red-950/20 font-semibold text-xs transition-all cursor-pointer flex items-center gap-1"
+                  title="로그아웃"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  로그아웃
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setShowLoginModal(true)}
+                className="text-sm font-medium hover:text-brand-gold text-brand-text-muted/80 transition-colors tracking-tight cursor-pointer flex items-center gap-1"
+              >
+                <Lock className="w-3.5 h-3.5 text-brand-gold/70" />
+                관리자
+              </button>
+            )}
             <button
               onClick={() => scrollToSection('contact')}
               className="px-5 py-2 rounded-sm bg-brand-gold hover:bg-brand-gold-light text-black font-semibold text-xs tracking-wider uppercase transition-all duration-300 transform active:scale-95 cursor-pointer"
@@ -700,6 +823,43 @@ export default function App() {
               >
                 신뢰 지표
               </button>
+              
+              {isAdmin ? (
+                <>
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setShowAdminModal(true);
+                    }}
+                    className="text-left py-2 font-medium border-b border-brand-border/50 text-brand-gold hover:text-brand-gold-light transition-colors flex items-center gap-2"
+                  >
+                    <Settings className="w-4 h-4 text-brand-gold" />
+                    어드민 관리자 패널
+                  </button>
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleAdminLogout();
+                    }}
+                    className="text-left py-2 font-medium border-b border-brand-border/50 text-red-400 hover:text-red-300 transition-colors flex items-center gap-2"
+                  >
+                    <LogOut className="w-4 h-4 text-red-400" />
+                    관리자 로그아웃
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setShowLoginModal(true);
+                  }}
+                  className="text-left py-2 font-medium border-b border-brand-border/50 text-brand-text-muted/80 hover:text-brand-gold transition-colors flex items-center gap-2"
+                >
+                  <Lock className="w-4 h-4 text-brand-gold/70" />
+                  관리자 로그인
+                </button>
+              )}
+
               <button
                 onClick={() => scrollToSection('contact')}
                 className="w-full py-3 mt-2 rounded bg-brand-gold text-black font-semibold text-sm text-center"
@@ -883,14 +1043,27 @@ export default function App() {
                 ))}
               </div>
 
-              {/* Add Custom Portfolio Button */}
-              <button
-                onClick={() => setShowAddPortfolioModal(true)}
-                className="px-5 py-2.5 bg-brand-gold hover:bg-brand-gold-light text-black text-xs font-bold uppercase tracking-wider rounded shadow-md hover:shadow-brand-gold/15 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                포트폴리오 등록하기
-              </button>
+              {/* Add Custom Portfolio Button - Admin Only */}
+              {isAdmin ? (
+                <button
+                  onClick={() => setShowAddPortfolioModal(true)}
+                  className="px-5 py-2.5 bg-brand-gold hover:bg-brand-gold-light text-black text-xs font-bold uppercase tracking-wider rounded shadow-md hover:shadow-brand-gold/15 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                  포트폴리오 등록하기 (어드민)
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    setShowLoginModal(true);
+                    setLoginError('포트폴리오 등록 및 관리를 진행하려면 관리자 로그인이 필요합니다.');
+                  }}
+                  className="px-5 py-2.5 bg-brand-surface hover:bg-brand-charcoal border border-brand-border text-brand-text-muted hover:text-white text-xs font-bold uppercase tracking-wider rounded transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Lock className="w-3.5 h-3.5 text-brand-gold" />
+                  포트폴리오 등록하기
+                </button>
+              )}
             </div>
           </div>
  
@@ -924,7 +1097,7 @@ export default function App() {
                     </div>
 
                     {/* Trash Delete button for user custom portfolio items */}
-                    {proj.id.startsWith('custom-proj-') && (
+                    {proj.id.startsWith('custom-proj-') && isAdmin && (
                       <button
                         onClick={(e) => handleDeletePortfolio(e, proj.id)}
                         className="absolute top-4 left-4 z-20 p-2.5 rounded-full bg-black/80 hover:bg-red-950 border border-red-500/30 hover:border-red-500 text-red-400 hover:text-red-300 transition-all duration-300 shadow-lg cursor-pointer"
@@ -2169,6 +2342,484 @@ export default function App() {
                   </button>
                 </div>
               </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Admin Login Modal */}
+      <AnimatePresence>
+        {showLoginModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => {
+                setShowLoginModal(false);
+                setLoginError('');
+                setLoginId('');
+                setLoginPw('');
+              }}
+              className="absolute inset-0 bg-brand-charcoal/80 backdrop-blur-md"
+            />
+            
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-brand-surface border border-brand-border rounded-lg max-w-md w-full p-8 shadow-2xl relative z-10"
+            >
+              <button
+                onClick={() => {
+                  setShowLoginModal(false);
+                  setLoginError('');
+                  setLoginId('');
+                  setLoginPw('');
+                }}
+                className="absolute top-4 right-4 text-brand-text-muted hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <div className="w-12 h-12 rounded-full bg-brand-gold/10 text-brand-gold flex items-center justify-center mx-auto mb-4">
+                <Lock className="w-5 h-5" />
+              </div>
+
+              <h3 className="text-xl font-bold mb-1 text-center font-serif text-white">관리자 로그인</h3>
+              <p className="text-xs text-brand-text-muted text-center mb-6 font-light">
+                대경인테리어 프리미엄 관리 인트라넷 시스템
+              </p>
+
+              {loginError && (
+                <div className="p-3 mb-4 bg-red-950/40 border border-red-500/30 text-red-400 text-xs rounded flex items-center gap-2 font-light">
+                  <ShieldAlert className="w-4 h-4 shrink-0 text-red-400" />
+                  <span>{loginError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleAdminLogin} className="space-y-4 text-left">
+                <div>
+                  <label className="text-[10px] font-bold text-brand-gold uppercase tracking-wider block mb-1.5">아이디 (ID)</label>
+                  <input
+                    type="text"
+                    value={loginId}
+                    onChange={(e) => setLoginId(e.target.value)}
+                    placeholder="관리자 아이디를 입력해 주세요."
+                    className="w-full bg-brand-charcoal border border-brand-border rounded px-4 py-3 text-xs text-white placeholder-brand-text-muted/35 focus:outline-none focus:border-brand-gold/60 font-light"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-bold text-brand-gold uppercase tracking-wider block mb-1.5">비밀번호 (PASSWORD)</label>
+                  <input
+                    type="password"
+                    value={loginPw}
+                    onChange={(e) => setLoginPw(e.target.value)}
+                    placeholder="비밀번호를 입력해 주세요."
+                    className="w-full bg-brand-charcoal border border-brand-border rounded px-4 py-3 text-xs text-white placeholder-brand-text-muted/35 focus:outline-none focus:border-brand-gold/60 font-light"
+                    required
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full mt-2 py-3.5 bg-brand-gold hover:bg-brand-gold-light text-black font-bold text-xs tracking-wider uppercase rounded transition-all cursor-pointer shadow-lg shadow-brand-gold/10"
+                >
+                  로그인
+                </button>
+              </form>
+
+              <div className="mt-4 text-center">
+                <p className="text-[10px] text-brand-text-muted/50 font-mono">
+                  DEFAULT ID: daekyung / PW: 1111
+                </p>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Admin Panel Modal */}
+      <AnimatePresence>
+        {showAdminModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => {
+                setShowAdminModal(false);
+                setPwChangeError('');
+                setPwChangeSuccess('');
+                setCurrentPw('');
+                setNewPw('');
+                setConfirmNewPw('');
+              }}
+              className="absolute inset-0 bg-brand-charcoal/85 backdrop-blur-md"
+            />
+            
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 180 }}
+              className="relative w-full max-w-5xl bg-brand-surface border border-brand-border rounded-xl overflow-hidden shadow-2xl z-10 max-h-[90vh] flex flex-col"
+            >
+              {/* Header */}
+              <div className="p-6 border-b border-brand-border/60 shrink-0 flex justify-between items-center bg-brand-charcoal">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-brand-gold text-black flex items-center justify-center">
+                    <ShieldCheck className="w-5 h-5 animate-pulse" />
+                  </div>
+                  <div className="text-left">
+                    <h3 className="text-lg font-bold text-white font-serif flex items-center gap-2">
+                      대경인테리어 관리자 인트라넷
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-brand-gold/10 text-brand-gold font-sans font-semibold uppercase tracking-wider">
+                        ADMIN ACTIVE
+                      </span>
+                    </h3>
+                    <p className="text-xs text-brand-text-muted mt-1 font-light">
+                      포트폴리오 관리, 비밀번호 보안 갱신 및 실시간 예약 상담 관리를 제어합니다.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    setShowAdminModal(false);
+                    setPwChangeError('');
+                    setPwChangeSuccess('');
+                    setCurrentPw('');
+                    setNewPw('');
+                    setConfirmNewPw('');
+                  }}
+                  className="p-2.5 rounded-full bg-brand-charcoal/80 border border-white/10 text-brand-text-muted hover:text-white transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Tab navigation */}
+              <div className="px-6 py-2 bg-brand-charcoal/40 border-b border-brand-border/40 flex gap-1 shrink-0 overflow-x-auto">
+                <button
+                  type="button"
+                  onClick={() => setAdminActiveTab('consultations')}
+                  className={`px-4 py-2.5 text-xs font-semibold tracking-wider rounded transition-all cursor-pointer flex items-center gap-1.5 ${
+                    adminActiveTab === 'consultations'
+                      ? 'bg-brand-gold/10 text-brand-gold border-b-2 border-brand-gold font-bold'
+                      : 'text-brand-text-muted hover:text-white'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  고객 상담 문의 ({consultations.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAdminActiveTab('portfolios')}
+                  className={`px-4 py-2.5 text-xs font-semibold tracking-wider rounded transition-all cursor-pointer flex items-center gap-1.5 ${
+                    adminActiveTab === 'portfolios'
+                      ? 'bg-brand-gold/10 text-brand-gold border-b-2 border-brand-gold font-bold'
+                      : 'text-brand-text-muted hover:text-white'
+                  }`}
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  커스텀 포트폴리오 ({customProjects.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAdminActiveTab('password')}
+                  className={`px-4 py-2.5 text-xs font-semibold tracking-wider rounded transition-all cursor-pointer flex items-center gap-1.5 ${
+                    adminActiveTab === 'password'
+                      ? 'bg-brand-gold/10 text-brand-gold border-b-2 border-brand-gold font-bold'
+                      : 'text-brand-text-muted hover:text-white'
+                  }`}
+                >
+                  <Key className="w-3.5 h-3.5" />
+                  어드민 비밀번호 변경
+                </button>
+              </div>
+
+              {/* Body */}
+              <div className="flex-grow overflow-y-auto p-6 sm:p-8">
+                <AnimatePresence mode="wait">
+                  {adminActiveTab === 'consultations' && (
+                    <motion.div
+                      key="consultations-tab"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      className="space-y-6"
+                    >
+                      <div className="flex justify-between items-center">
+                        <h4 className="text-sm font-bold text-brand-gold uppercase tracking-wider flex items-center gap-1.5">
+                          <CheckCircle className="w-4 h-4" />
+                          실시간 접수 고객 리스트
+                        </h4>
+                        <span className="text-[11px] text-brand-text-muted font-light">
+                          * 고객의 소중한 의견과 동의 내역을 관리합니다.
+                        </span>
+                      </div>
+
+                      {consultations.length === 0 ? (
+                        <div className="text-center py-16 border border-dashed border-brand-border rounded bg-brand-charcoal/30">
+                          <FileText className="w-12 h-12 text-brand-text-muted/30 mx-auto mb-4" />
+                          <p className="text-sm text-brand-text-muted">접수된 실시간 고객 상담 예약이 존재하지 않습니다.</p>
+                        </div>
+                      ) : (
+                        <div className="space-y-4">
+                          {consultations.map((item) => (
+                            <div
+                              key={item.id}
+                              className="bg-brand-charcoal/70 border border-brand-border/80 rounded-lg p-5 hover:border-brand-gold/30 transition-all flex flex-col md:flex-row justify-between gap-4 text-left"
+                            >
+                              <div className="space-y-3 flex-grow">
+                                <div className="flex items-center gap-2.5 flex-wrap">
+                                  <span className="text-[9px] font-bold tracking-widest text-brand-gold uppercase bg-brand-gold/10 px-2 py-0.5 rounded">
+                                    {item.spaceType === 'residential' ? 'Residential' : 'Commercial'}
+                                  </span>
+                                  <h5 className="font-bold text-base text-white">
+                                    {item.clientName}
+                                  </h5>
+                                  <span className="text-[11px] font-mono text-brand-text-muted">
+                                    {item.createdAt}
+                                  </span>
+                                </div>
+
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-2 gap-x-4 text-xs text-brand-text-muted">
+                                  <p>
+                                    <strong>연락처:</strong> <span className="text-white font-semibold font-mono">{item.contact}</span>
+                                  </p>
+                                  <p>
+                                    <strong>시공 평수:</strong> <span className="text-white font-semibold">{item.areaSize}평</span> ({Math.round(item.areaSize * 3.3057)}㎡)
+                                  </p>
+                                  <p className="sm:col-span-1 col-span-2">
+                                    <strong>예측 견적:</strong> <span className="text-brand-gold font-semibold">{item.budgetRange}</span>
+                                  </p>
+                                </div>
+
+                                <p className="text-xs text-brand-text-muted leading-relaxed font-light bg-brand-surface/70 p-3.5 rounded border border-brand-border/40 whitespace-pre-wrap">
+                                  {item.message}
+                                </p>
+                              </div>
+
+                              {/* Right Actions Block */}
+                              <div className="flex flex-row md:flex-col justify-between items-end gap-3 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 md:border-l border-brand-border/40 md:pl-5">
+                                <div className="w-full text-left md:text-right space-y-1.5">
+                                  <label className="text-[10px] font-bold text-brand-gold uppercase block">상태 업데이트</label>
+                                  <div className="flex gap-1.5 flex-wrap">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleUpdateConsultationStatus(item.id, 'pending')}
+                                      className={`px-2 py-1 text-[10px] font-semibold rounded cursor-pointer transition-all ${
+                                        item.status === 'pending'
+                                          ? 'bg-brand-gold text-black font-bold'
+                                          : 'bg-brand-surface border border-brand-border text-brand-text-muted hover:text-white'
+                                      }`}
+                                    >
+                                      대기중
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleUpdateConsultationStatus(item.id, 'scheduled')}
+                                      className={`px-2 py-1 text-[10px] font-semibold rounded cursor-pointer transition-all ${
+                                        item.status === 'scheduled'
+                                          ? 'bg-amber-500 text-black font-bold'
+                                          : 'bg-brand-surface border border-brand-border text-brand-text-muted hover:text-white'
+                                      }`}
+                                    >
+                                      실측일정
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleUpdateConsultationStatus(item.id, 'completed')}
+                                      className={`px-2 py-1 text-[10px] font-semibold rounded cursor-pointer transition-all ${
+                                        item.status === 'completed'
+                                          ? 'bg-green-500 text-white font-bold'
+                                          : 'bg-brand-surface border border-brand-border text-brand-text-muted hover:text-white'
+                                      }`}
+                                    >
+                                      수락완료
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteConsultation(item.id)}
+                                  className="px-3 py-1.5 rounded border border-red-500/30 hover:border-red-500 text-red-400 hover:text-red-300 hover:bg-red-950/20 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-all duration-300 mt-auto"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  영구삭제
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+
+                  {adminActiveTab === 'portfolios' && (
+                    <motion.div
+                      key="portfolios-tab"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      className="space-y-6"
+                    >
+                      <div className="flex justify-between items-center">
+                        <h4 className="text-sm font-bold text-brand-gold uppercase tracking-wider flex items-center gap-1.5">
+                          <ImageIcon className="w-4 h-4" />
+                          등록된 커스텀 포트폴리오 관리
+                        </h4>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowAdminModal(false);
+                            setShowAddPortfolioModal(true);
+                          }}
+                          className="px-3.5 py-1.5 bg-brand-gold hover:bg-brand-gold-light text-black text-xs font-bold rounded flex items-center gap-1.5 transition-all cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          새 포트폴리오 추가하기
+                        </button>
+                      </div>
+
+                      {customProjects.length === 0 ? (
+                        <div className="text-center py-16 border border-dashed border-brand-border rounded bg-brand-charcoal/30">
+                          <ImageIcon className="w-12 h-12 text-brand-text-muted/30 mx-auto mb-4" />
+                          <p className="text-sm text-brand-text-muted">어드민 권한으로 추가한 수동 포트폴리오가 없습니다.</p>
+                          <p className="text-xs text-brand-text-muted/60 mt-1 font-light">우측 상단 '새 포트폴리오 추가하기' 또는 메인 화면에서 등록하세요.</p>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {customProjects.map((proj) => (
+                            <div
+                              key={proj.id}
+                              className="bg-brand-charcoal/70 border border-brand-border/80 rounded-lg p-4 flex items-center gap-4 text-left"
+                            >
+                              <img
+                                src={proj.imageUrl}
+                                alt={proj.title}
+                                className="w-16 h-16 rounded object-cover shrink-0 border border-brand-border"
+                              />
+                              <div className="flex-grow min-w-0">
+                                <span className="text-[9px] text-brand-gold uppercase font-semibold font-mono">
+                                  {proj.category === 'residential' ? 'Residential' : 'Commercial'}
+                                </span>
+                                <h5 className="font-bold text-sm text-white truncate">{proj.title}</h5>
+                                <p className="text-xs text-brand-text-muted truncate mt-0.5">{proj.location} | {proj.area}</p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => handleDeletePortfolio(e, proj.id)}
+                                className="p-2.5 rounded-full border border-red-500/30 hover:border-red-500 text-red-400 hover:text-red-300 hover:bg-red-950/20 transition-all cursor-pointer shrink-0"
+                                title="삭제"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+
+                  {adminActiveTab === 'password' && (
+                    <motion.div
+                      key="password-tab"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      className="max-w-md mx-auto"
+                    >
+                      <h4 className="text-sm font-bold text-brand-gold uppercase tracking-wider flex items-center justify-center gap-1.5 mb-6 text-center">
+                        <Key className="w-4 h-4" />
+                        어드민 로그인 비밀번호 갱신
+                      </h4>
+
+                      {pwChangeError && (
+                        <div className="p-3.5 mb-4 bg-red-950/40 border border-red-500/30 text-red-400 text-xs rounded flex items-center gap-2 font-light text-left">
+                          <span className="w-1.5 h-1.5 bg-red-500 rounded-full shrink-0" />
+                          {pwChangeError}
+                        </div>
+                      )}
+
+                      {pwChangeSuccess && (
+                        <div className="p-3.5 mb-4 bg-green-950/40 border border-green-500/30 text-green-400 text-xs rounded flex items-center gap-2 font-light text-left">
+                          <CheckCircle className="w-4 h-4 text-green-400 shrink-0" />
+                          {pwChangeSuccess}
+                        </div>
+                      )}
+
+                      <form onSubmit={handlePasswordChange} className="space-y-4 text-left">
+                        <div>
+                          <label className="text-xs font-semibold text-brand-gold block mb-1">현재 비밀번호 (Current Password)</label>
+                          <input
+                            type="password"
+                            value={currentPw}
+                            onChange={(e) => setCurrentPw(e.target.value)}
+                            placeholder="기존 비밀번호(최초 1111)를 입력하세요."
+                            className="w-full bg-brand-charcoal border border-brand-border rounded px-4 py-3 text-xs text-white placeholder-brand-text-muted/35 focus:outline-none focus:border-brand-gold/60 font-light"
+                            required
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-xs font-semibold text-brand-gold block mb-1">새 비밀번호 (New Password)</label>
+                          <input
+                            type="password"
+                            value={newPw}
+                            onChange={(e) => setNewPw(e.target.value)}
+                            placeholder="새로 사용할 비밀번호를 입력하세요."
+                            className="w-full bg-brand-charcoal border border-brand-border rounded px-4 py-3 text-xs text-white placeholder-brand-text-muted/35 focus:outline-none focus:border-brand-gold/60 font-light"
+                            required
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-xs font-semibold text-brand-gold block mb-1">새 비밀번호 확인 (Confirm Password)</label>
+                          <input
+                            type="password"
+                            value={confirmNewPw}
+                            onChange={(e) => setConfirmNewPw(e.target.value)}
+                            placeholder="새 비밀번호를 한 번 더 입력하세요."
+                            className="w-full bg-brand-charcoal border border-brand-border rounded px-4 py-3 text-xs text-white placeholder-brand-text-muted/35 focus:outline-none focus:border-brand-gold/60 font-light"
+                            required
+                          />
+                        </div>
+
+                        <button
+                          type="submit"
+                          className="w-full mt-4 py-3.5 bg-brand-gold hover:bg-brand-gold-light text-black font-bold text-xs tracking-wider uppercase rounded transition-all cursor-pointer shadow-lg shadow-brand-gold/15"
+                        >
+                          비밀번호 저장 및 업데이트
+                        </button>
+                      </form>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Footer */}
+              <div className="p-6 border-t border-brand-border/60 bg-brand-charcoal flex justify-end shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAdminModal(false);
+                    setPwChangeError('');
+                    setPwChangeSuccess('');
+                    setCurrentPw('');
+                    setNewPw('');
+                    setConfirmNewPw('');
+                  }}
+                  className="py-2.5 px-6 border border-brand-border text-brand-text-muted hover:text-white text-xs font-semibold rounded transition-colors cursor-pointer"
+                >
+                  어드민 닫기
+                </button>
+              </div>
+
             </motion.div>
           </div>
         )}
