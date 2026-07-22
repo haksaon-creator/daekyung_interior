@@ -115,31 +115,127 @@ export const CORE_VALUES = [
   }
 ];
 
+export const CONSTRUCTION_STEPS = [
+  {
+    step: '01',
+    title: '사전 상담 및 현장 실측',
+    subtitle: 'CONSULTATION & SITE SURVEY',
+    description: '고객님의 세부 요구사항과 거주/사업 목적을 경청하고, 현장을 직접 방문하여 레이아웃 및 구체적인 치수를 정밀 측정합니다.',
+    badge: '무료 진행',
+    iconName: 'MessageSquare',
+    image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80&w=800',
+    checkpoints: [
+      '고객 요구사항 및 라이프스타일 심층 인터뷰',
+      '현장 구조, 단열, 내력벽 및 배관 시설 정밀 진단',
+      '초기 가견적 범위 및 주요 예산안 가이드라인 제시'
+    ]
+  },
+  {
+    step: '02',
+    title: '디자인 기획 및 3D 모델링',
+    subtitle: 'DESIGN & 3D VISUALIZATION',
+    description: '공간의 미학적 무드와 동선을 반영한 맞춤 레이아웃안을 수립하고, 3D 랜더링 시뮬레이션을 통해 시공 후의 모습을 미리 입체적으로 검증합니다.',
+    badge: '1:1 맞춤 제안',
+    iconName: 'PenTool',
+    image: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&q=80&w=800',
+    checkpoints: [
+      '3D 랜더링 시뮬레이션을 통한 마감재 무드 확인',
+      '수납, 조명 라인 및 가구 배치 도면 확정',
+      '공정별 자재 샘플북 구성 및 질감 비교 검토'
+    ]
+  },
+  {
+    step: '03',
+    title: '정찰제 확정 견적 및 계약',
+    subtitle: 'TRANSPARENT CONTRACT',
+    description: '공정별 상세 단가와 정품 자재 명세를 명확히 기재한 정찰제 견적서를 바탕으로 오차 없는 투명한 계약을 체결합니다.',
+    badge: '투명 정찰제',
+    iconName: 'Users',
+    image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&q=80&w=800',
+    checkpoints: [
+      '추가금 발생을 차단하는 자재별 내역서 표준화',
+      '공정별 정밀 시공 일정표(Gantt Chart) 제공',
+      '하자보수 무상 보증 약관 및 이행 보증 계약 체결'
+    ]
+  },
+  {
+    step: '04',
+    title: '기초 공사 및 철거/설비',
+    subtitle: 'DEMOLITION & INFRASTRUCTURE',
+    description: '안전을 최우선으로 하여 소음 및 진동을 최소화하는 정교한 철거를 진행하고, 단열, 미장, 배관 및 전기 인프라 기초를 구축합니다.',
+    badge: '안전 표준 공정',
+    iconName: 'Hammer',
+    image: 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&q=80&w=800',
+    checkpoints: [
+      '이웃 민원 최소화를 위한 보양 및 안내문 게시',
+      '전기, 수전, 소방 인프라 위치 이동 및 안전 점검',
+      '결로 차단을 위한 고성능 친환경 단열재 보강'
+    ]
+  },
+  {
+    step: '05',
+    title: '목공 및 정밀 마감 시공',
+    subtitle: 'CARPENTRY & FINISHING',
+    description: '대경인테리어 베테랑 목수진이 창의적인 가구, 라인 조명 박스, 우드 아트월 및 타일/도장 정밀 마감 작업을 완벽하게 수행합니다.',
+    badge: '마스터 시공팀',
+    iconName: 'Construction',
+    image: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&q=80&w=800',
+    checkpoints: [
+      '히든 도어 및 몰딩리스(Moldingless) 정밀 목공',
+      '포세린 타일 졸리컷 및 무이음 마감 디테일',
+      '매일 일일 시공 현장 사진 및 진행률 리포팅'
+    ]
+  },
+  {
+    step: '06',
+    title: '최종 현장 검수 및 완공 인도',
+    subtitle: 'FINAL INSPECTION & HANDOVER',
+    description: '전문 청소 및 디테일링을 거쳐 마감 품질을 종합 체크하고, 고객님과 함께 최종 현장 검수를 진행한 뒤 무상 보증서를 발급합니다.',
+    badge: '품질 보증 발급',
+    iconName: 'Sparkles',
+    image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&q=80&w=800',
+    checkpoints: [
+      '전문 클리닝 및 에어케어(Air Care) 입주 청소',
+      '고객 동석 하에 50개 항목 오차 체크리스트 점검',
+      '무상 하자보수 보증서 및 공간 유지관리 매뉴얼 전달'
+    ]
+  }
+];
+
+export const PRESET_PORTFOLIO_IMAGES = [
+  { id: 'preset-1', url: resImg, label: '모던 럭셔리 펜트하우스' },
+  { id: 'preset-2', url: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&q=80&w=800', label: '자연주의 미니멀' },
+  { id: 'preset-3', url: comImg, label: '다이닝 바 라운지' },
+  { id: 'preset-4', url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=800', label: '모던 클래식 오피스' },
+  { id: 'preset-5', url: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&q=80&w=800', label: '트래버틴 샌드 오크' },
+  { id: 'preset-6', url: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80&w=800', label: '월넛 테라스 하우스' }
+];
+
 export const ESTIMATE_RULES = {
   residential: {
-    basePerPy: 1800000, // 180만원/평
+    basePricePerPyung: 1800000, // 180만원/평
     styles: [
-      { id: 'modern', name: '모던 하이엔드 (+0%)', multiplier: 1.0 },
-      { id: 'minimal', name: '내추럴 미니멀리즘 (+10%)', multiplier: 1.1 },
-      { id: 'classic', name: '프렌치 클래식 (+25%)', multiplier: 1.25 }
+      { id: 'modern', name: '모던 하이엔드 (+0%)', multiplier: 0 },
+      { id: 'minimal', name: '내추럴 웜 우디 & 트래버틴 샌드 (+10%)', multiplier: 0.10 },
+      { id: 'classic', name: '클래식 빈티지 월넛 & 브라스 (+25%)', multiplier: 0.25 }
     ],
     materials: [
-      { id: 'standard', name: '실속형 자재', multiplier: 1.0 },
-      { id: 'premium', name: '고급 수입형 자재 (+20%)', multiplier: 1.2 },
-      { id: 'luxury', name: '최고급 시그니처 자재 (+45%)', multiplier: 1.45 }
+      { id: 'standard', name: '실속형 친환경 자재 (+0%)', multiplier: 0 },
+      { id: 'premium', name: '수입 훈증 목재 & 이태리 포세린 타일 (+20%)', multiplier: 0.20 },
+      { id: 'luxury', name: '최고급 프리미엄 천연 월넛 & 원목마루 (+45%)', multiplier: 0.45 }
     ]
   },
   commercial: {
-    basePerPy: 1500000, // 150만원/평
+    basePricePerPyung: 1500000, // 150만원/평
     styles: [
-      { id: 'mod-office', name: '오피스/사무공간 (+0%)', multiplier: 1.0 },
-      { id: 'premium-lounge', name: 'F&B/라운지/카페 (+20%)', multiplier: 1.2 },
-      { id: 'clinic', name: '병원/클리닉 전문 시설 (+35%)', multiplier: 1.35 }
+      { id: 'mod-office', name: '오피스/사무공간 (+0%)', multiplier: 0 },
+      { id: 'premium-lounge', name: '내추럴 훈증 월넛 라운지 & 카페 (+20%)', multiplier: 0.20 },
+      { id: 'clinic', name: '의료/클리닉 안심 시설 (+35%)', multiplier: 0.35 }
     ],
     materials: [
-      { id: 'standard', name: '일반 상업 마감', multiplier: 1.0 },
-      { id: 'premium', name: '하이엔드 상업 마감 (+25%)', multiplier: 1.25 },
-      { id: 'luxury', name: '시그니처 석재 & 조향 통합 (+50%)', multiplier: 1.5 }
+      { id: 'standard', name: '일반 상업 규격 마감 (+0%)', multiplier: 0 },
+      { id: 'premium', name: '하이엔드 상업 우드 마감 (+25%)', multiplier: 0.25 },
+      { id: 'luxury', name: '시그니처 석재 & 천연 오크 무늬목 매칭 (+50%)', multiplier: 0.50 }
     ]
   }
 };

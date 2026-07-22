@@ -8,16 +8,26 @@
   --color-brand-gold: #D4AF37;
   --color-brand-gold-dark: #B5932A;
   --color-brand-gold-light: #E8CA5F;
-  --color-brand-charcoal: #0A0A0A;
-  --color-brand-surface: #151515;
-  --color-brand-border: rgba(255, 255, 255, 0.1);
-  --color-brand-text-muted: #A1A1AA;
+  --color-brand-charcoal: #0F0D0C; /* 딥 에스프레소, 하이엔드 훈증 탄화목 스타일의 깊고 따뜻한 어두운 우디 블랙 */
+  --color-brand-surface: #181412;  /* 프리미엄 내추럴 다크 월넛/오크 텍스처를 머금은 고급스러운 미디엄 브라운 서피스 */
+  --color-brand-border: rgba(197, 160, 89, 0.15); /* 브론즈와 골드 베일의 경계선을 연상케 하는 웜 브라운 보더 */
+  --color-brand-text-muted: #9E9388; /* 차가운 회색을 탈피한, 따뜻하고 눈이 편안한 트래버틴 샌드/토프 머드 텍스트 */
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     background-color: var(--color-brand-charcoal);
+  }
+  body {
+    background-color: var(--color-brand-charcoal);
+    /* 하이엔드 건축 쇼룸의 명암 조율: 상단 은은한 웜 우드 라이팅 및 대각선 브론즈 조명 효과 */
+    background-image: 
+      radial-gradient(circle at 50% -10%, rgba(197, 160, 89, 0.14) 0%, transparent 55%),
+      radial-gradient(circle at 100% 40%, rgba(139, 115, 85, 0.08) 0%, transparent 40%),
+      radial-gradient(circle at 10% 75%, rgba(197, 160, 89, 0.06) 0%, transparent 45%);
+    background-attachment: fixed;
+    background-size: cover;
   }
 }
 
